@@ -5,7 +5,7 @@ Server-Sent Events (SSE) mimarisini anlatan, FastAPI ve Vanilla JS tabanlı canl
 
 Bu depo, web uygulamalarında gerçek zamanlı ve tek yönlü veri akışını sağlayan **Server-Sent Events (SSE)** mimarisini uygulamalı olarak anlatmak için hazırlanmış bir sunum ve demo projesidir. 
 
-Marmara Üniversitesi Bilgisayar Mühendisliği bölümündeki web mimarileri sunumu kapsamında, geleneksel Polling ve WebSockets yöntemlerine alternatif olarak SSE'nin nasıl çalıştığını göstermek amacıyla geliştirilmiştir.
+Kocaeli Üniversitesi Bilgisayar Mühendisliği bölümündeki web mimarileri sunumu kapsamında, geleneksel Polling ve WebSockets yöntemlerine alternatif olarak SSE'nin nasıl çalıştığını göstermek amacıyla geliştirilmiştir.
 
 ## 🛠️ Kullanılan Teknolojiler
 
