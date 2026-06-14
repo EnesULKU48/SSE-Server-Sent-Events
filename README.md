@@ -37,6 +37,3 @@ Terminalden projenin bulunduğu dizine gidin ve FastAPI sunucusunu ayağa kaldı
 
 ### 3. İstemciyi Çalıştırın
 Herhangi bir ekstra sunucuya ihtiyaç duymadan, sadece projedeki `index.html` dosyasına çift tıklayarak tarayıcıda açın. Ekranda verilerin saniye saniye güncellendiğini göreceksiniz. DevTools (F12) Network sekmesinden `stream` isteğini inceleyerek tek yönlü açık tüneli test edebilirsiniz.
-
----
-**Hazırlayan:** Enes Ülkü
