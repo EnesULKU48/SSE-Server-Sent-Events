@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>SSE Canlı Veri Demosu</title>
+    <style>
+        body { font-family: Arial, sans-serif; text-align: center; margin-top: 100px; }
+        .card { padding: 20px; border-radius: 10px; background-color: #f4f4f4; display: inline-block; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        h1 { color: #333; }
+        #price { font-size: 48px; color: #27ae60; font-weight: bold; margin: 10px 0; }
+        #time { color: #7f8c8d; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h1>X Şirketi Canlı Hisse</h1>
+        <div id="price">$0.00</div>
+        <div id="time">Bekleniyor...</div>
+    </div>
+
+    <script>
+        const source = new EventSource("http://127.0.0.1:8000/stream");
+
+        source.onmessage = function(event) {
+            const data = JSON.parse(event.data);
+            
+            document.getElementById("price").innerText = "$" + data.price;
+            document.getElementById("time").innerText = "Son güncelleme: " + data.time;
+        };
+
+        source.onerror = function(error) {
+            console.error("SSE Bağlantı Hatası:", error);
+        };
+    </script>
+
+</body>
+</html>
