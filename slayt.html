@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+    <title>Server-Sent Events Architecture</title>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.5.0/reveal.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.5.0/theme/black.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.5.0/plugin/highlight/monokai.min.css">
+
+    <style>
+        /* Neon Lacivert Derin Arka Plan */
+        .reveal-viewport {
+            background: radial-gradient(circle, #060b24 0%, #02040a 100%) !important;
+        }
+
+        /* Saf Beyaz ve Keskin Tipografi */
+        .reveal h1, .reveal h2, .reveal h3 {
+            color: #ffffff !important;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
+            font-weight: 700 !important;
+            letter-spacing: -0.5px;
+            text-transform: none !important;
+            text-shadow: 0 0 15px rgba(0, 150, 255, 0.2) !important;
+        }
+
+        .reveal h3 {
+            border-bottom: 2px solid #00d2ff;
+            padding-bottom: 10px;
+            display: inline-block;
+        }
+
+        /* Elektrik Mavisi Vurgular */
+        span.pop {
+            color: #00d2ff !important;
+            font-weight: 600;
+            text-shadow: 0 0 8px rgba(0, 210, 255, 0.4);
+        }
+
+        span.gray {
+            color: #94a3b8;
+        }
+
+        /* İnce Hatlı Mimari Kartlar */
+        .prof-card {
+            background: rgba(6, 11, 36, 0.8);
+            border: 1px solid rgba(0, 210, 255, 0.2);
+            box-shadow: 0 0 20px rgba(0, 210, 255, 0.05);
+            padding: 30px !important;
+            border-radius: 8px;
+            text-align: left;
+            margin-top: 30px !important;
+        }
+
+        /* Çift Sütun Düzeni */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+            font-size: 0.7em;
+            margin-top: 30px;
+        }
+
+        /* Liste Tasarımları */
+        .reveal ul {
+            list-style-type: none;
+            padding-left: 0;
+            margin: 0;
+        }
+
+        .reveal li {
+            position: relative;
+            padding-left: 25px;
+            margin-bottom: 15px;
+            color: #ffffff; /* Liste elemanları net beyaz */
+            font-size: 0.85em;
+        }
+
+        .reveal li::before {
+            content: "■";
+            position: absolute;
+            left: 0;
+            color: #00d2ff;
+            font-size: 0.8em;
+            top: 2px;
+        }
+
+        /* Kurumsal Tablo Yapısı */
+        table {
+            border-collapse: collapse !important;
+            width: 100%;
+            margin-top: 30px !important;
+            font-size: 0.65em !important;
+            box-shadow: 0 0 20px rgba(0, 210, 255, 0.05);
+        }
+
+        th {
+            background-color: #0c153a !important;
+            color: #00d2ff !important;
+            font-weight: 600 !important;
+            padding: 14px !important;
+            border: 1px solid rgba(0, 210, 255, 0.2) !important;
+        }
+
+        td {
+            padding: 14px !important;
+            border-bottom: 1px solid rgba(0, 210, 255, 0.1) !important;
+            color: #ffffff !important;
+            background: rgba(6, 11, 36, 0.6);
+        }
+
+        /* Kod Blokları */
+        pre {
+            background: #02040a !important;
+            border-radius: 6px !important;
+            border: 1px solid rgba(0, 210, 255, 0.2) !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="reveal">
+        <div class="slides">
+
+            <section data-transition="fade">
+                <h1 style="font-size: 2.2em;">Server-Sent Events <span class="gray">(SSE)</span></h1>
+                <p style="color: #94a3b8; font-size: 0.9em; max-width: 800px; margin: 20px auto;">
+                    HTTP Protokolü Üzerinden Gerçek Zamanlı ve Tek Yönlü Veri Akış Mimarisi
+                </p>
+                <div style="margin-top: 80px; font-size: 0.55em; color: #00d2ff; font-family: monospace;">
+                    Kocaeli Üniversitesi • Bilgisayar Mühendisliği Bölümü
+                </div>
+            </section>
+
+            <section data-transition="slide">
+                <h3>Geleneksel HTTP Yetersizliği</h3>
+                <div class="prof-card">
+                    <ul>
+                        <li>Standart HTTP/1.1 mimarisi <span class="pop">Stateless</span> ve senkrondur.</li>
+                        <li>Sunucu (Server), bir istemci isteği (Request) olmadan tek taraflı veri iletimi başlatamaz.</li>
+                        <li>Anlık değişen sistem durumları, log akışları veya finansal veriler için geleneksel istek-cevap döngüsü darboğaz yaratır.</li>
+                    </ul>
+                </div>
+            </section>
+
+            <section data-transition="slide">
+                <h3>Verimsiz Çözüm Yaklaşımları: Polling</h3>
+                <p style="font-size: 0.75em; color: #94a3b8; text-align: left;">Gerçek zamanlılık illüzyonu yaratmak için kullanılan eski yöntemler:</p>
+                
+                <div class="grid-2">
+                    <div class="prof-card" style="margin: 0;">
+                        <strong style="color: #00d2ff; display:block; margin-bottom:10px;">Short Polling</strong>
+                        Tarayıcının belirli aralıklarla sunucuya istek atması. Kaynak tüketimi ve ağ trafiği (Network Overhead) çok yüksektir.
+                    </div>
+                    <div class="prof-card" style="margin: 0;">
+                        <strong style="color: #00d2ff; display:block; margin-bottom:10px;">Long Polling</strong>
+                        Sunucunun isteği yeni veri gelene kadar askıda tutması. Bağlantı yönetimi zordur ve sunucu üzerinde thread birikmesine yol açar.
+                    </div>
+                </div>
+            </section>
+
+            <section data-transition="fade">
+                <h3>Gerçek Zamanlı Protokol Matrisi</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Parametre</th>
+                            <th>WebSockets</th>
+                            <th>Server-Sent Events (SSE)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><span class="pop">İletişim Modeli</span></td>
+                            <td>Çift Yönlü (Bi-directional / Full-Duplex)</td>
+                            <td>Tek Yönlü (Uni-directional / Stream)</td>
+                        </tr>
+                        <tr>
+                            <td><span class="pop">Taşıma Protokolü</span></td>
+                            <td>TCP tabanlı bağımsız protokol (ws://)</td>
+                            <td>Standart HTTP Uygulama Katmanı</td>
+                        </tr>
+                        <tr>
+                            <td><span class="pop">Altyapı Uyumluluğu</span></td>
+                            <td>Proxy ve Firewall yapılandırması gerektirebilir</td>
+                            <td>Mevcut tüm HTTP kurumsal ağları ile tam uyumlu</td>
+                        </tr>
+                        <tr>
+                            <td><span class="pop">Bağlantı Yönetimi</span></td>
+                            <td>Kopmalarda manuel kurtarma mantığı istenir</td>
+                            <td>Tarayıcı düzeyinde yerleşik entegre Re-connection</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <section data-transition="slide">
+                <h3>Server-Sent Events (SSE) Nedir?</h3>
+                <div class="prof-card">
+                    <p style="font-size: 0.85em; color: #ffffff; margin-bottom: 20px;">
+                        İstemcinin sunucuya tek bir HTTP isteği göndererek kalıcı bir <span class="pop">Event Stream</span> tüneli açtığı HTML5 standardıdır.
+                    </p>
+                    <ul>
+                        <li>Sunucu bağlantıyı sonlandırmaz, hattı açık tutar.</li>
+                        <li>Arka planda veri oluştukça, sunucu bu hattı kullanarak istemciye asenkron push bildirimi yapar.</li>
+                        <li>İstemcinin sunucuya veri yazmasına gerek olmayan (Read-Only) senaryolar için optimize edilmiştir.</li>
+                    </ul>
+                </div>
+            </section>
+
+            <section data-transition="slide">
+                <h3>Protokol Seviyesi: HTTP Header Yönetimi</h3>
+                <p style="font-size: 0.75em; color: #94a3b8; text-align: left;">Bağlantının kalıcı bir veri akışına (Stream) dönüşmesini sağlayan zorunlu başlıklar:</p>
+                <pre><code class="language-http" data-trim>
+                Content-Type: text/event-stream
+                Cache-Control: no-cache
+                Connection: keep-alive
+                </code></pre>
+                <p style="font-size: 0.7em; color: #94a3b8; text-align: left; margin-top: 15px;">
+                    Sunucudan çıkan ham veri blok formatı (<span class="pop">\n\n</span> tünel sonlandırma işaretidir):
+                </p>
+                <pre><code class="language-text" data-trim>
+                data: {"timestamp": "15:29:00", "metrics": {"cpu": 42.5}} \n\n
+                </code></pre>
+            </section>
+
+            <section data-transition="fade">
+                <h3>Müşteri Tarafı Mimari: EventSource API</h3>
+                <p style="font-size: 0.75em; color: #94a3b8; text-align: left;">Herhangi bir üçüncü parti SDK veya kütüphane bağımlılığı olmaksızın native JavaScript kullanımı:</p>
+                <pre><code class="language-javascript" data-trim data-line-numbers>
+                // Kurumsal ağ tünelinin başlatılması
+                const eventStream = new EventSource("/api/v1/metrics/stream");
+
+                // Stream üzerinden gelen her asenkron paketin yakalanması
+                eventStream.onmessage = (event) => {
+                    const payload = JSON.parse(event.data);
+                    renderArchitectureMetrics(payload);
+                };
+
+                // Network katmanı hata yönetimi
+                eventStream.onerror = (error) => {
+                    console.error("Stream tünel hatası: ", error);
+                };
+                </code></pre>
+            </section>
+
+            <section data-transition="slide">
+                <h3>Mimari Değerlendirme</h3>
+                <div class="grid-2">
+                    <div class="prof-card" style="margin: 0; border-left: 4px solid #00d2ff;">
+                        <strong style="color: #00d2ff; display:block; margin-bottom:10px;">Avantajlar</strong>
+                        <ul>
+                            <li>Düşük CPU ve RAM ek yükü (Overhead).</li>
+                            <li>Otomatik yeniden bağlanma stratejisi.</li>
+                            <li>HTTP/2 multiplexing desteği ile tek hat yönetimi.</li>
+                        </ul>
+                    </div>
+                    <div class="prof-card" style="margin: 0; border-left: 4px solid #94a3b8;">
+                        <strong style="color: #94a3b8; display:block; margin-bottom:10px;">Kısıtlamalar</strong>
+                        <ul>
+                            <li>Sadece Sunucudan İstemciye (Veri yönü kısıtı).</li>
+                            
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <section data-transition="slide">
+                <h3>Endüstriyel Uygulama Alanları</h3>
+                <div class="prof-card">
+                    <ul>
+                        <li><strong>Büyük Dil Modelleri (LLM):</strong> Üretken yapay zeka (örn. OpenAI API) yanıtlarının kelime kelime ekrana akıtılması (Token Streaming).</li>
+                        <li><strong>Sistem İzleme (Monitoring):</strong> Dağıtık mimarilerde ve mikroservislerde canlı log, CPU/RAM metrik takipleri.</li>
+                        <li><strong>Finansal Teknolojiler:</strong> Yüksek frekanslı işlem platformlarında anlık emir defteri ve fiyat güncellemeleri.</li>
+                    </ul>
+                </div>
+            </section>
+
+            <section data-transition="fade">
+                <h2>Sistem Doğrulaması ve Demo</h2>
+                <p style="color: #94a3b8; font-size: 0.8em; max-width: 700px; margin: 20px auto;">
+                    FastAPI Asenkron Generator Tabanlı Backend ve Yerleşik Tarayıcı Katmanı Entegrasyonu
+                </p>
+                <div style="font-size: 0.55em; color: #00d2ff; font-family: monospace; margin-top: 50px;">
+                    ▶ İnceleme: Chrome DevTools -> Network -> EventStream Analizi
+                </div>
+            </section>
+
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.5.0/reveal.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.5.0/plugin/highlight/highlight.min.js"></script>
+    <script>
+        Reveal.initialize({
+            hash: true,
+            controls: true,
+            progress: true,
+            center: true,
+            transition: 'fade', // Profesyonel ve yumuşak geçiş
+            plugins: [ RevealHighlight ]
+        });
+
+        // Fare sağ tıklandığında direkt sonraki slayta geçme kodu
+        window.addEventListener('contextmenu', function(e) {
+            e.preventDefault(); // Orijinal sağ tık menüsünü engeller
+            Reveal.next();       // Sonraki slayta geçer
+        });
+    </script>
+</body>
+</html>
